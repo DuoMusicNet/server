@@ -135,6 +135,28 @@ impl Catalog {
         }
         let options = AudioOptions::from_query(&params)?;
         let track = self.detail("tracks", id, access).await?;
+        let query = url::form_urlencoded::Serializer::new(String::new())
+            .extend_pairs(options.params())
+            .finish();
+        let audio = format!("/api/v1/audio/{}?{query}", id.replace(':', "%3A"));
+        // A module may prepare the track as protected audio: the descriptor then
+        // carries the ClearKey keys and the DASH manifest of that rendition, and
+        // the same audio route serves its CENC bytes without any transcoding.
+        if let Driver::Http(remote) = &source.driver
+            && let Some(drm) = remote.playback(id, &options).await?
+        {
+            let mut info = json!({"sourceCodec":track["codec"],"duration":track["duration"],"provider":source.id,"seekable":true,
+            "replayGainDb":track["replayGainDb"],"replayPeak":track["replayPeak"]});
+            for field in ["codec", "bitrate", "sampleRate"] {
+                if drm["info"][field].as_i64().map(|n| n != 0).unwrap_or(true) && drm["info"][field] != "" {
+                    info[field] = drm["info"][field].clone();
+                }
+            }
+            return Ok(
+                json!({"trackId":id,"kind":"dash","audioUrl":audio,"delivery":"module","format":"cenc",
+                "drm":drm["drm"],"keys":drm["keys"],"manifest":drm["manifest"],"info":info}),
+            );
+        }
         let (codec, mut delivery) = options.codec(track["codec"].as_str().unwrap_or_default());
         if !access.transcode
             && (delivery == "transcode"
@@ -146,10 +168,6 @@ impl Catalog {
         if matches!(source.driver, Driver::Http(_)) {
             delivery = "module";
         }
-        let query = url::form_urlencoded::Serializer::new(String::new())
-            .extend_pairs(options.params())
-            .finish();
-        let audio = format!("/api/v1/audio/{}?{query}", id.replace(':', "%3A"));
         Ok(
             json!({"trackId":id,"kind":"progressive","audioUrl":audio,"delivery":delivery,"format":options.format,
             "info":{"codec":codec,"sourceCodec":track["codec"],"duration":track["duration"],"provider":source.id,"seekable":true,"replayGainDb":track["replayGainDb"],"replayPeak":track["replayPeak"]}}),
@@ -206,8 +224,7 @@ impl Catalog {
                             } else {
                                 Body::from(bytes)
                             })
-                            .map_err(|_| ApiError::missing());
-                    }
+                            .map_err(|_| ApiError::missing());                    }
                     self.media
                         .artwork(
                             local.file(&id).await?,
@@ -217,7 +234,7 @@ impl Catalog {
                         )
                         .await
                 }
-                Driver::Http(r) => r.stream(&id, method, headers, None).await,
+                Driver::Http(r) => r.stream(&id, method, headers, None, &[]).await,
             };
         }
         let user = user.ok_or_else(ApiError::unauthenticated)?;
@@ -319,6 +336,21 @@ impl Catalog {
                 {
                     return Err(ApiError::new(403, "TRANSCODE_FORBIDDEN"));
                 }
+                // Modules own the parameter language of the audio they serve,
+                // and a protected MPD addresses its init and media segments on
+                // this same route, so the rest of the query follows the
+                // canonical options verbatim.
+                let extra: Vec<(String, String)> = q
+                    .iter()
+                    .filter(|(key, _)| {
+                        !matches!(
+                            key.as_str(),
+                            "quality" | "format" | "layout" | "spatial" | "source"
+                                | "provider" | "download" | "prepare"
+                        )
+                    })
+                    .map(|(key, value)| (key.clone(), value.clone()))
+                    .collect();
                 let mut metadata = Value::Null;
                 let mut reply = match &source.driver {
                     Driver::Local(s) => {
@@ -344,7 +376,7 @@ impl Catalog {
                             }
                             metadata = r.detail("tracks", &id).await?;
                         }
-                        r.stream(&id, method, headers, Some(options)).await
+                        r.stream(&id, method, headers, Some(options), &extra).await
                     }
                 }?;
                 if download {

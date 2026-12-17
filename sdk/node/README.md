@@ -55,6 +55,7 @@ El SDK declara las capacidades a partir de los manejadores. Devuelve `null` si u
 | Catálogo | `list`, `detail`, `featured` | Listas paginadas, detalles y destacados. `list` recibe `kind`, `limit`, `offset` y, en su caso, `artist`. |
 | Buscador | `search` | Recibe `q`. Devuelve colecciones de hasta 200 resultados por tipo. |
 | Audio e imagen | `audio`, `artwork` | Devuelve `{ type, data }` con un Buffer o `{ type, size, open }`. `open(inicio, finInclusivo)` entrega un Readable. El SDK responde a HEAD y rangos simples. |
+| Audio protegido | `playback` | Opcional. Devuelve `{ drm:'clearkey', keys, manifest, info }`; el nodo entrega las claves y el manifiesto DASH al reproductor alojado. `null` equivale a `404` y al descriptor progresivo. |
 | Descargas | `download: true` en la configuración | Requiere audio, permiso de la biblioteca y cliente autorizado. Desactivado por defecto. |
 | Letras | `lyrics` | Texto TTML, LRC o sin tiempo. Mantén duraciones en segundos. |
 | Créditos | `metadata` | Recibe `id` y responde con la ficha musical, título y créditos disponibles. |

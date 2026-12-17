@@ -47,6 +47,8 @@ export interface Handlers {
   lyrics?: Handler<{id:string,query:URLSearchParams},string>
   audio?: Handler<{id:string,query:URLSearchParams},Media>
   artwork?: Handler<{id:string,query:URLSearchParams},Media>
+  /** Optional protected rendition: ClearKey keys plus a DASH MPD whose segment references are relative to the core audio route. */
+  playback?: Handler<{id:string,query:URLSearchParams},{drm:'clearkey',keys:Record<string,string>,manifest:string,info?:{codec?:string,bitrate?:number,sampleRate?:number}}>
   metadata?: Handler<{id:string},MusicalReference&{producer?:string,lyricist?:string,composer?:string,label?:string,mood?:string,bio?:string}>
   translation?: Handler<{id:string,language:string},{lyrics:string}>
   recommendations?: Handler<{seed:string,limit:number},{tracks:Track[]}>

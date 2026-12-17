@@ -90,6 +90,7 @@ Todas las rutas de esta tabla comienzan por `/module/v1` y comprueban la cabecer
 | `GET /catalog/artists/{id}` | Artista, álbumes y pistas |
 | `GET /catalog/playlists/{id}` | Playlist con sus pistas |
 | `GET` y `HEAD /audio/{id}` | Bytes de audio con tipo real, tamaño y soporte para saltar a otra posición |
+| `GET /playback/{id}` | Opcional. Rendición protegida `{drm:'clearkey',keys:{kid:clave},manifest,info}`; `404` cuando no la ofrezcas |
 | `GET` y `HEAD /artwork/{id}` | Imagen si declaras `artwork` |
 | `GET /lyrics/{id}` | Letra si declaras `lyrics` |
 

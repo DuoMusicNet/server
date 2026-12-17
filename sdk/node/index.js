@@ -131,6 +131,8 @@ function createModule({ name, token, handlers, download = false }) {
       }
       const media = /^\/(audio|artwork|lyrics)\/([\w-]{1,120})$/.exec(path);
       if (media) return await run(media[1], { id: media[2], query });
+      const playback = /^\/playback\/([\w-]{1,120})$/.exec(path);
+      if (playback) return await run('playback', { id: playback[1], query });
       const translation = /^\/lyrics\/([\w-]{1,120})\/translation$/.exec(path);
       if (translation) {
         const language = query.get('language') || '';

@@ -491,12 +491,65 @@ impl Remote {
         .map(|v| String::from_utf8(v).map_err(|_| invalid()))
         .transpose()
     }
+    /// Optional protected rendition: the module answers with ClearKey keys and
+    /// a DASH manifest whose segment references are relative to the core audio
+    /// route. A 404 means the module offers no protected playback and the core
+    /// serves its progressive descriptor as usual.
+    pub async fn playback(&self, id: &str, options: &AudioOptions) -> Result<Option<Value>> {
+        let raw = self.raw(id)?;
+        let mut params = options.params();
+        params.push(("core", self.id.as_str()));
+        let bytes = match self
+            .bytes(&format!("/playback/{raw}"), &params, 256 * 1024, self.timeout)
+            .await
+        {
+            Ok(bytes) => bytes,
+            Err(error) if error.code == "NOT_FOUND" && error.status == 404 => return Ok(None),
+            Err(error) => return Err(error),
+        };
+        let value: Value = serde_json::from_slice(
+            &bytes.ok_or_else(invalid)?,
+        )
+        .map_err(|_| invalid())?;
+        if value["drm"] != "clearkey" {
+            return Err(invalid());
+        }
+        let keys = value["keys"].as_object().ok_or_else(invalid)?;
+        if keys.is_empty() || keys.len() > 16 {
+            return Err(invalid());
+        }
+        let hex = |value: &Value| -> Option<String> {
+            let text = value.as_str()?;
+            (text.len() == 32 && text.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))).then(|| text.to_owned())
+        };
+        let mut map = serde_json::Map::new();
+        for (kid, key) in keys {
+            let value = hex(&json!(key.as_str())).ok_or_else(invalid)?;
+            let kid_hex = hex(&json!(kid.as_str())).ok_or_else(invalid)?;
+            map.insert(kid_hex, json!(value));
+        }
+        let manifest = value["manifest"].as_str().ok_or_else(invalid)?;
+        if manifest.len() > 256 * 1024
+            || manifest.len() < 40
+            || !manifest.starts_with(['<', ' ', '\t'])
+            || !manifest.as_bytes()[..400.min(manifest.len())].windows(3).any(|w| w == b"MPD")
+        {
+            return Err(invalid());
+        }
+        let info = &value["info"];
+        Ok(Some(json!({
+            "drm": "clearkey", "keys": Value::Object(map), "manifest": manifest,
+            "info": {"codec": text(&info["codec"]), "bitrate": info["bitrate"].as_i64().filter(|n| *n >= 0).unwrap_or(0),
+            "sampleRate": info["sampleRate"].as_i64().filter(|n| *n >= 0).unwrap_or(0)},
+        })))
+    }
     pub async fn stream(
         &self,
         id: &str,
         method: Method,
         headers: &HeaderMap,
         options: Option<AudioOptions>,
+        extra: &[(String, String)],
     ) -> Result<Response> {
         let kind = if options.is_some() {
             "audio"
@@ -509,7 +562,13 @@ impl Remote {
         let slot = self.permit().await?;
         let mut req = self.request(method.clone(), &format!("/{kind}/{}", self.raw(id)?));
         if let Some(opts) = &options {
-            req = req.query(&opts.params())
+            // Modules own the parameter language of the audio they serve, and a
+            // protected MPD addresses init and media segments on this same
+            // route, so the canonical options go first and the rest follows.
+            req = req.query(&opts.params());
+            for (key, value) in extra {
+                req = req.query(&[(key, value)]);
+            }
         }
         for key in ["range", "if-range", "if-none-match", "if-modified-since"] {
             if let Some(value) = headers.get(key) {

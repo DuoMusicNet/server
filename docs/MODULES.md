@@ -147,6 +147,7 @@ All routes below are relative to `/module/v1` and require the module token. JSON
 | GET / HEAD | `/audio/{id}` | Audio bytes prepared by the module. |
 | GET / HEAD | `/artwork/{id}` | Binary image with the correct `Content-Type`. |
 | GET | `/lyrics/{id}` | UTF-8 TTML, or `204` when no lyrics exist. |
+| GET | `/playback/{id}` | Optional. `{drm:'clearkey',keys:{kid:key},manifest,info?}` when the module prepares the track as protected audio; `404` when it does not. |
 
 `limit` ranges from 1 to 500, defaulting to 200. `offset` is a nonnegative integer, defaulting to 0. An out-of-range page returns `items: []` while preserving the real total. Resource details may contain up to 5000 tracks. Return empty arrays when no featured content or playlists are available.
 
@@ -204,6 +205,23 @@ HEAD returns the same headers as GET without a body. An impossible range returns
 The core preserves `Content-Type`, `Content-Length`, `Content-Range`, `Accept-Ranges`, `ETag`, `Last-Modified`, and the four `X-Audio-*` headers shown above. It does not propagate cookies, redirect locations, or other private module headers. Supported audio content types are `audio/*`, `application/ogg`, and `video/mp4`; images may be JPEG, PNG, WebP, GIF, or AVIF.
 
 The representation for a given track and parameter combination must be byte-stable across requests: the same `ETag`, total size, and byte offsets (including any index bytes for `layout=2`) for HEAD, GET, and concurrent range requests. Preparing a representation once and serving HEAD from cached headers is preferable to redoing preparation work per request.
+
+## Optional protected playback with ClearKey
+
+A module may prepare a track as protected audio (CENC-encrypted MP4). In that case implement `GET /playback/{id}` and answer with:
+
+```json
+{
+  "drm": "clearkey",
+  "keys": {"00112233445566778899aabbccddeeff": "ffeeddccbbaa99887766554433221100"},
+  "manifest": "<?xml version=\"1.0\"?><MPD ...><SegmentTemplate initialization=\"audio/{fullId}?part=init\" media=\"audio/{fullId}?part=$Number$\"/></MPD>",
+  "info": {"codec": "mp4a.40.2", "bitrate": 128, "sampleRate": 48000}
+}
+```
+
+`keys` is a ClearKey map of hexadecimal 128-bit key IDs to hexadecimal 128-bit content keys (1 to 16 entries). `manifest` is a DASH MPD of the protected rendition, up to 256 KB, without `BaseURL`: every segment reference is relative and must start with `audio/{encoded core ID}`, where the core passes its configured source ID in the `core` query parameter. The core forwards `quality`, `layout`, `format`, and `spatial` so the manifest can reflect the client's request; a track protected this way ignores transcoding and keeps its original encryption. Answer `404` when the module offers no protected playback for the track; the core then serves its progressive descriptor as usual.
+
+The hosted web player uses the keys in the descriptor with the browser's ClearKey decryptor and loads the manifest from a blob, so its segment requests resolve against the verified audio route and reach the module through `GET /audio/{id}`, which receives the whole original query verbatim after the canonical options. Distinguish your segments with your own parameters, such as `part=init` and `part=$Number$`. Everything about the presentation, including the keys, is created and maintained by the module.
 
 ## Lyrics and timing
 
