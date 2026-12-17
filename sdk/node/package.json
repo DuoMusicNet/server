@@ -1,0 +1,13 @@
+{
+  "name": "@duomusic/module",
+  "description": "SDK for a standalone DuoMusic v1 HTTP music module",
+  "version": "1.0.0",
+  "type": "commonjs",
+  "private": true,
+  "main": "index.js",
+  "types": "index.d.ts",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "license": "MIT"
+}

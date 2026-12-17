@@ -1,0 +1,35 @@
+[Unit]
+Description=DuoMusic optional direct HTTPS connector
+Requires=duomusic-node.service
+After=duomusic-node.service network-online.target
+PartOf=duomusic-node.service
+
+[Service]
+Type=simple
+User=duomusic-node
+Group=duomusic-node
+WorkingDirectory=/var/lib/duomusic-node
+EnvironmentFile=/etc/duomusic-node/node.env
+Environment=HOME=/var/lib/duomusic-node
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 /opt/duomusic-node/current/direct.py serve
+Restart=on-failure
+RestartSec=30s
+TimeoutStopSec=35s
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/duomusic-node /run/duomusic-node
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+CapabilityBoundingSet=
+AmbientCapabilities=
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

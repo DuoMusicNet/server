@@ -1,0 +1,148 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {randomBytes}=require('node:crypto');
+const {once}=require('node:events');
+const {WebSocket}=require('ws');
+const fs=require('node:fs/promises');
+const {join}=require('node:path');
+const os=require('node:os');
+const {processFixture}=require('./native-fixture');
+const opts={skip:!process.env.RUST_CORE_BIN,timeout:65000};
+const secret=()=>randomBytes(18).toString('hex');
+const song=(id)=>({id:'local:t_'+id,title:id,artist:'QA',duration:90,streamUrl:'https://invalid.test/private',coverUrl:'https://invalid.test/leak'});
+async function setup(t) {
+  const root=await fs.mkdtemp(join(os.tmpdir(),'dm-jam-')), clients=[];
+  const lab=await processFixture(t,root);
+  t.after(async()=>{for(const ws of clients)ws.terminate();await lab.stop();await fs.rm(root,{recursive:true,force:true})});
+  await fs.mkdir(lab.env.MUSIC_DIR,{recursive:true});
+  const pass=secret();
+  for(const name of ['pablo','elena','nico'])lab.cli(['user','add',name,'--password-stdin'],pass+'\n');
+  await lab.start();
+  assert.equal((await lab.call('')).data.capabilities.jam,true);
+  async function open(user,deviceKey=randomBytes(16).toString('hex'),jamMove){
+    const token=(await lab.login(user,pass)).data.session.token;
+    const ws=new WebSocket(lab.base.replace('http:','ws:')+'/connect',{headers:{authorization:'Bearer '+token}});
+    clients.push(ws);
+    const messages=[];
+    ws.on('message',data=>{const m=JSON.parse(data);if(m.type==='jam'||m.type==='ready')messages.push(m)});
+    const read=async match=>{
+      const end=Date.now()+5000;
+      do{
+        const i=messages.findIndex(match);
+        if(i>=0)return messages.splice(i,1)[0];
+        await new Promise(resolve=>setTimeout(resolve,10));
+      }while(Date.now()<end);
+      throw new Error('Missing message. Events: '+messages.map(m=>m.event||m.type).join(','));
+    };
+    await once(ws,'open');
+    ws.send(JSON.stringify({type:'hello',version:1,role:'both',platform:'web',name:'DuoMusic',deviceKey,jamMove,capabilities:['jam','queueControl','playQueue','idle','output']}));
+    const {deviceId:id,jamMoved}=await read(m=>m.type==='ready');
+    const send=(action,body={})=>ws.send(JSON.stringify({type:'jam',action,...body}));
+    const packet=event=>read(m=>m.event===event);
+    return {ws,id,deviceKey,jamMoved,send,read,packet,error:async()=>(await packet('error')).error,room:()=>packet('room')};
+  }
+  return open;
+}
+test('Jam · join, speaker mode, common clock, shared queue, permissions, kick and end',opts,async t=>{
+  const open=await setup(t);
+  const a=await open('pablo'),b=await open('elena'),c=await open('nico');
+  a.send('create',{mode:'speaker',queue:[song('Sol'),song('Mar')],playing:true,position:10});
+  const room=await a.room();
+  assert.equal(room.speaker,a.id);
+  assert.equal(room.owner,true);
+  assert.match(room.code,/^[A-F0-9]{12}$/);
+  assert.doesNotMatch(JSON.stringify(room),/invalid\.test|streamUrl/);
+  const {roomId}=room;
+  b.send('join',{code:room.code});
+  const [a1,b1]=await Promise.all([a.room(),b.room()]);
+  assert.equal(b1.code,undefined);assert.equal(b1.reconnect,undefined);
+  assert.equal(b1.members.length,2);
+  assert.equal(b1.position,a1.position);
+  assert.equal(b1.queue[0].title,'Sol');
+  c.send('pause',{roomId,epoch:room.epoch});
+  assert.equal(await c.error(),'JAM_NOT_FOUND');
+  for(const action of ['options','pause','end','replace','host','kick','rotate','remove','seek']){
+    b.send(action,{roomId,target:a.id,epoch:room.epoch});
+    assert.equal(await b.error(),'JAM_NOT_ALLOWED');
+  }
+  b.send('append',{roomId,track:song('Mar')});
+  const appended=await a.room();
+  assert.deepEqual(appended.queue.map(x=>x.title),['Sol','Mar','Mar']);
+  await b.room();
+  a.send('options',{roomId,mode:'together',target:a.id,openControls:true});
+  const group=await b.room();await a.room();
+  assert.equal(group.mode,'together');
+  b.send('seek',{roomId,epoch:group.epoch,position:23.25});
+  const [at,bt]=await Promise.all([a.room(),b.room()]);
+  assert.equal(at.position,23.25);
+  assert.equal(at.startAt,bt.startAt);
+  b.send('next',{roomId,epoch:group.epoch});
+  assert.equal(await b.error(),'JAM_CHANGED');
+  b.send('next',{roomId,epoch:bt.epoch});
+  assert.equal((await a.room()).index,1);await b.room();
+  a.send('options',{roomId,mode:'speaker',target:b.id,openControls:false});
+  assert.equal((await a.room()).speaker,b.id);await b.room();
+  a.send('kick',{roomId,target:b.id});
+  assert.equal((await b.packet('left')).reason,'removed');
+  const solo=await a.room();
+  assert.equal(solo.playing,false);assert.equal(solo.speaker,a.id);
+  b.send('join',{code:room.code});assert.equal(await b.error(),'JAM_NOT_FOUND');
+  a.send('rotate',{roomId});const rotated=await a.room();
+  assert.notEqual(rotated.code,room.code);
+  c.send('join',{code:room.code});assert.equal(await c.error(),'JAM_NOT_FOUND');
+  c.send('join',{code:rotated.code});await c.room();await a.room();
+  a.send('end',{roomId});assert.equal((await c.packet('left')).reason,'ended');
+  assert.equal((await a.packet('left')).reason,'ended');
+});
+test('Jam · no second membership in single mode and a disconnected host can recover only its own room',opts,async t=>{
+  const open=await setup(t);
+  const host=await open('pablo'),tablet=await open('pablo'),friend=await open('nico');
+  host.send('create',{mode:'together',queue:[]});
+  const r=await host.room(),{roomId,reconnect}=r;
+  tablet.send('join',{code:r.code});assert.equal(await tablet.error(),'JAM_ALREADY_JOINED');
+  friend.send('join',{code:r.code});await friend.room();await host.room();
+  host.send('replace',{roomId,queue:[song('Azul')]});
+  await host.room();await friend.room();
+  host.ws.terminate();
+  const paused=await friend.room();
+  assert.equal(paused.playing,false);assert.equal(paused.reconnecting,true);
+  const stranger=await open('elena');
+  stranger.send('rejoin',{roomId,reconnect});assert.equal(await stranger.error(),'JAM_NOT_FOUND');
+  tablet.send('rejoin',{roomId,reconnect});
+  const restored=await tablet.room();
+  assert.equal(restored.owner,true);assert.equal(restored.queue[0].title,'Azul');
+  assert.equal(restored.playing,false);assert.notEqual(restored.reconnect,reconnect);
+  await friend.room();
+  tablet.send('host',{roomId,target:friend.id});
+  assert.equal((await friend.room()).owner,true);
+  assert.equal((await tablet.room()).owner,false);
+});
+
+
+test('Jam · a verified route change keeps the room, clock, speaker and queue. Replayed proofs never inherit control',opts,async t=>{
+  const open=await setup(t);
+  const a=await open('pablo'),b=await open('elena');
+  a.send('create',{mode:'together',queue:[song('Sol'),song('Mar')],playing:true,position:10});
+  const first=await a.room();
+  b.send('join',{code:first.code});
+  const [host,guest]=await Promise.all([a.room(),b.room()]);
+  assert.ok(host.moveProof && guest.moveProof && host.moveProof!==guest.moveProof);
+  const moved=await open('pablo',a.deviceKey,host.moveProof);
+  assert.equal(moved.jamMoved,true);
+  const [after,other]=await Promise.all([moved.room(),b.room()]);
+  assert.equal(after.owner,true);assert.equal(other.host,moved.id);
+  assert.equal(after.speaker,moved.id);assert.equal(after.roomId,host.roomId);
+  assert.ok(after.playing && other.playing && !other.reconnecting);
+  assert.equal(after.epoch,host.epoch);assert.equal(after.queue.length,2);
+  assert.ok(after.position>=host.position && after.position===other.position);
+  assert.notEqual(after.moveProof,host.moveProof);
+  const guestMove=await open('elena',b.deviceKey,other.moveProof);
+  assert.equal(guestMove.jamMoved,true);
+  const [g,h]=await Promise.all([guestMove.room(),moved.room()]);
+  assert.equal(g.owner,false);assert.equal(h.epoch,host.epoch);
+  const expired=await open('pablo',a.deviceKey,host.moveProof);
+  assert.ok(!expired.jamMoved);
+  const paused=await guestMove.room();
+  assert.ok(!paused.playing && paused.reconnecting);
+});

@@ -1,0 +1,16 @@
+[Unit]
+Description=DuoMusic · actualizaciones verificadas bajo petición
+
+[Socket]
+ListenStream=/run/duomusic-upgrade.sock
+SocketUser=root
+SocketGroup=duomusic-node
+SocketMode=0660
+RemoveOnStop=yes
+Accept=yes
+MaxConnections=2
+TriggerLimitIntervalSec=60
+TriggerLimitBurst=20
+
+[Install]
+WantedBy=sockets.target

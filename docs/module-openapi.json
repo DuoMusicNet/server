@@ -1,0 +1,2898 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "DoubleMusic Module API",
+    "version": "1.0.0",
+    "description": "Contract implemented by optional HTTP modules in any language. IDs belong to the module and have no prefix. DoubleMusic adds the namespace, authenticates clients, and stores personal libraries. The module token is independent of user accounts."
+  },
+  "servers": [
+    {
+      "url": "/module/v1"
+    }
+  ],
+  "security": [
+    {
+      "moduleToken": []
+    }
+  ],
+  "paths": {
+    "/": {
+      "get": {
+        "summary": "Module identity, version, and capabilities",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Manifest"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/catalog/tracks": {
+      "get": {
+        "summary": "List tracks",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 200
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ]
+      }
+    },
+    "/catalog/tracks/{id}": {
+      "get": {
+        "summary": "Get a track",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Track"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RawId"
+            }
+          }
+        ]
+      }
+    },
+    "/catalog/albums": {
+      "get": {
+        "summary": "List albums",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlbumPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 200
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ]
+      }
+    },
+    "/catalog/albums/{id}": {
+      "get": {
+        "summary": "Get an album",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlbumDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RawId"
+            }
+          }
+        ]
+      }
+    },
+    "/catalog/artists": {
+      "get": {
+        "summary": "List artists",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtistPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 200
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ]
+      }
+    },
+    "/catalog/artists/{id}": {
+      "get": {
+        "summary": "Get an artist",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtistDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RawId"
+            }
+          }
+        ]
+      }
+    },
+    "/catalog/playlists": {
+      "get": {
+        "summary": "List playlists",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 200
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ]
+      }
+    },
+    "/catalog/playlists/{id}": {
+      "get": {
+        "summary": "Get a playlist",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RawId"
+            }
+          }
+        ]
+      }
+    },
+    "/catalog/search": {
+      "get": {
+        "summary": "Search the module catalog",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Search"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 300
+            }
+          }
+        ]
+      }
+    },
+    "/catalog/featured": {
+      "get": {
+        "summary": "Featured catalog; arrays contain up to 200 items",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Featured"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/catalog/artists/{id}/tracks": {
+      "get": {
+        "summary": "Tracks by an artist",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RawId"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 200
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ]
+      }
+    },
+    "/audio/{id}": {
+      "get": {
+        "summary": "Server-prepared audio",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RawId"
+            }
+          },
+          {
+            "name": "quality",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "original",
+                "320",
+                "192",
+                "128"
+              ],
+              "default": "original"
+            }
+          },
+          {
+            "name": "layout",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "2"
+              ]
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "original",
+                "mp4",
+                "mp3"
+              ]
+            }
+          },
+          {
+            "name": "spatial",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Range",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Range",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "audio/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Content-Length": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Length"
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Range"
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Accept-Ranges"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "ETag"
+              },
+              "Last-Modified": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Last-Modified"
+              },
+              "X-Audio-Codec": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Codec"
+              },
+              "X-Audio-Bitrate": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Bitrate"
+              },
+              "X-Audio-Sample-Rate": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Sample-Rate"
+              },
+              "X-Audio-Duration": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Duration"
+              }
+            }
+          },
+          "206": {
+            "description": "Byte range",
+            "content": {
+              "audio/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Content-Length": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Length"
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Range"
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Accept-Ranges"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "ETag"
+              },
+              "Last-Modified": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Last-Modified"
+              },
+              "X-Audio-Codec": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Codec"
+              },
+              "X-Audio-Bitrate": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Bitrate"
+              },
+              "X-Audio-Sample-Rate": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Sample-Rate"
+              },
+              "X-Audio-Duration": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Duration"
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified",
+            "headers": {
+              "Content-Length": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Length"
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Range"
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Accept-Ranges"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "ETag"
+              },
+              "Last-Modified": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Last-Modified"
+              },
+              "X-Audio-Codec": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Codec"
+              },
+              "X-Audio-Bitrate": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Bitrate"
+              },
+              "X-Audio-Sample-Rate": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Sample-Rate"
+              },
+              "X-Audio-Duration": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Duration"
+              }
+            }
+          },
+          "416": {
+            "description": "Invalid range",
+            "headers": {
+              "Content-Length": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Length"
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Range"
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Accept-Ranges"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "ETag"
+              },
+              "Last-Modified": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Last-Modified"
+              },
+              "X-Audio-Codec": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Codec"
+              },
+              "X-Audio-Bitrate": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Bitrate"
+              },
+              "X-Audio-Sample-Rate": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Sample-Rate"
+              },
+              "X-Audio-Duration": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Duration"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Content-Length": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Length"
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Range"
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Accept-Ranges"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "ETag"
+              },
+              "Last-Modified": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Last-Modified"
+              },
+              "X-Audio-Codec": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Codec"
+              },
+              "X-Audio-Bitrate": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Bitrate"
+              },
+              "X-Audio-Sample-Rate": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Sample-Rate"
+              },
+              "X-Audio-Duration": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Duration"
+              }
+            }
+          }
+        }
+      },
+      "head": {
+        "summary": "Server-prepared audio",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RawId"
+            }
+          },
+          {
+            "name": "quality",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "original",
+                "320",
+                "192",
+                "128"
+              ],
+              "default": "original"
+            }
+          },
+          {
+            "name": "layout",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "2"
+              ]
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "original",
+                "mp4",
+                "mp3"
+              ]
+            }
+          },
+          {
+            "name": "spatial",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Range",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Range",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "audio/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Content-Length": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Length"
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Range"
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Accept-Ranges"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "ETag"
+              },
+              "Last-Modified": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Last-Modified"
+              },
+              "X-Audio-Codec": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Codec"
+              },
+              "X-Audio-Bitrate": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Bitrate"
+              },
+              "X-Audio-Sample-Rate": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Sample-Rate"
+              },
+              "X-Audio-Duration": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Duration"
+              }
+            }
+          },
+          "206": {
+            "description": "Byte range",
+            "content": {
+              "audio/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Content-Length": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Length"
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Range"
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Accept-Ranges"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "ETag"
+              },
+              "Last-Modified": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Last-Modified"
+              },
+              "X-Audio-Codec": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Codec"
+              },
+              "X-Audio-Bitrate": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Bitrate"
+              },
+              "X-Audio-Sample-Rate": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Sample-Rate"
+              },
+              "X-Audio-Duration": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Duration"
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified",
+            "headers": {
+              "Content-Length": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Length"
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Range"
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Accept-Ranges"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "ETag"
+              },
+              "Last-Modified": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Last-Modified"
+              },
+              "X-Audio-Codec": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Codec"
+              },
+              "X-Audio-Bitrate": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Bitrate"
+              },
+              "X-Audio-Sample-Rate": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Sample-Rate"
+              },
+              "X-Audio-Duration": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Duration"
+              }
+            }
+          },
+          "416": {
+            "description": "Invalid range",
+            "headers": {
+              "Content-Length": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Length"
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Range"
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Accept-Ranges"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "ETag"
+              },
+              "Last-Modified": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Last-Modified"
+              },
+              "X-Audio-Codec": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Codec"
+              },
+              "X-Audio-Bitrate": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Bitrate"
+              },
+              "X-Audio-Sample-Rate": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Sample-Rate"
+              },
+              "X-Audio-Duration": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Duration"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Content-Length": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Length"
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Range"
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Accept-Ranges"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "ETag"
+              },
+              "Last-Modified": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Last-Modified"
+              },
+              "X-Audio-Codec": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Codec"
+              },
+              "X-Audio-Bitrate": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Bitrate"
+              },
+              "X-Audio-Sample-Rate": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Sample-Rate"
+              },
+              "X-Audio-Duration": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "X-Audio-Duration"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/artwork/{id}": {
+      "get": {
+        "summary": "Binary image served by the module",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RawId"
+            }
+          },
+          {
+            "name": "Range",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Range",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Content-Length": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Length"
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Range"
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Accept-Ranges"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "ETag"
+              },
+              "Last-Modified": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Last-Modified"
+              }
+            }
+          },
+          "206": {
+            "description": "Byte range",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Content-Length": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Length"
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Range"
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Accept-Ranges"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "ETag"
+              },
+              "Last-Modified": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Last-Modified"
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified",
+            "headers": {
+              "Content-Length": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Length"
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Range"
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Accept-Ranges"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "ETag"
+              },
+              "Last-Modified": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Last-Modified"
+              }
+            }
+          },
+          "416": {
+            "description": "Invalid range",
+            "headers": {
+              "Content-Length": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Length"
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Range"
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Accept-Ranges"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "ETag"
+              },
+              "Last-Modified": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Last-Modified"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Content-Length": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Length"
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Range"
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Accept-Ranges"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "ETag"
+              },
+              "Last-Modified": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Last-Modified"
+              }
+            }
+          }
+        }
+      },
+      "head": {
+        "summary": "Binary image served by the module",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RawId"
+            }
+          },
+          {
+            "name": "Range",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Range",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Content-Length": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Length"
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Range"
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Accept-Ranges"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "ETag"
+              },
+              "Last-Modified": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Last-Modified"
+              }
+            }
+          },
+          "206": {
+            "description": "Byte range",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Content-Length": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Length"
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Range"
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Accept-Ranges"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "ETag"
+              },
+              "Last-Modified": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Last-Modified"
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified",
+            "headers": {
+              "Content-Length": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Length"
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Range"
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Accept-Ranges"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "ETag"
+              },
+              "Last-Modified": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Last-Modified"
+              }
+            }
+          },
+          "416": {
+            "description": "Invalid range",
+            "headers": {
+              "Content-Length": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Length"
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Range"
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Accept-Ranges"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "ETag"
+              },
+              "Last-Modified": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Last-Modified"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Content-Length": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Length"
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Content-Range"
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Accept-Ranges"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "ETag"
+              },
+              "Last-Modified": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Last-Modified"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/lyrics/{id}": {
+      "get": {
+        "summary": "TTML lyrics",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RawId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/ttml+xml": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No lyrics available"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/metadata/tracks/{id}": {
+      "get": {
+        "summary": "Read credits for a track",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/MusicReference"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "composer": {
+                          "type": "string",
+                          "maxLength": 300
+                        },
+                        "producer": {
+                          "type": "string",
+                          "maxLength": 300
+                        },
+                        "lyricist": {
+                          "type": "string",
+                          "maxLength": 300
+                        },
+                        "bpm": {
+                          "type": "integer",
+                          "minimum": 20,
+                          "maximum": 400
+                        },
+                        "mood": {
+                          "type": "string",
+                          "maxLength": 300
+                        },
+                        "bio": {
+                          "type": "string",
+                          "maxLength": 1800
+                        },
+                        "label": {
+                          "type": "string",
+                          "maxLength": 240
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RawId"
+            }
+          }
+        ],
+        "description": "Requires metadata. Return the title and musical fields with any available credits."
+      }
+    },
+    "/lyrics/{id}/translation": {
+      "get": {
+        "summary": "Translate the timed lyrics of a track",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "lyrics": {
+                      "type": "string",
+                      "maxLength": 262144
+                    }
+                  },
+                  "required": [
+                    "lyrics"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RawId"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 5
+            }
+          }
+        ],
+        "description": "Requires translation. Return TTML, LRC or one line per original lyric in the requested language."
+      }
+    },
+    "/recommendations": {
+      "get": {
+        "summary": "Recommend tracks for a module-local seed",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tracks": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Track"
+                      },
+                      "maxItems": 40
+                    }
+                  },
+                  "required": [
+                    "tracks"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "seed",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RawId"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 40
+            }
+          }
+        ],
+        "description": "Requires recommendations. The module receives no user identifier or history."
+      }
+    },
+    "/imports": {
+      "post": {
+        "summary": "Read a playlist as portable references",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "maxLength": 85
+                    },
+                    "tracks": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MusicReference"
+                      },
+                      "maxItems": 1000
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "tracks"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "enum": [
+                      "spotify",
+                      "deezer",
+                      "appleMusic",
+                      "tidal",
+                      "musicbrainz"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "provider",
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "description": "Requires imports. Only a public catalog identifier is accepted. Never interpret this value as a URL."
+      }
+    },
+    "/requests": {
+      "post": {
+        "summary": "Submit an approved music request",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderStatus"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "track",
+                      "album"
+                    ]
+                  },
+                  "song": {
+                    "$ref": "#/components/schemas/MusicReference"
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "song"
+                ]
+              }
+            }
+          }
+        },
+        "description": "Requires requests. Persist the UUID as an idempotency key before starting work. Retries must return the same job."
+      }
+    },
+    "/requests/{id}": {
+      "get": {
+        "summary": "Read request progress",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderStatus"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "Requires requests. Return ready only after the referenced item is visible through its catalog endpoint."
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "moduleToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Secret shared between DoubleMusic and the module. This is not a user session."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "RawId": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,120}$"
+      },
+      "Id": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,31}:[A-Za-z0-9_-]{1,120}$"
+      },
+      "Capabilities": {
+        "type": "object",
+        "properties": {
+          "browse": {
+            "type": "boolean"
+          },
+          "search": {
+            "type": "boolean"
+          },
+          "audio": {
+            "type": "boolean"
+          },
+          "artwork": {
+            "type": "boolean"
+          },
+          "lyrics": {
+            "type": "boolean"
+          },
+          "download": {
+            "type": "boolean",
+            "description": "Managed offline copies are opt-in. Absent or false denies export without changing playback."
+          },
+          "requests": {
+            "type": "boolean",
+            "default": false
+          },
+          "metadata": {
+            "type": "boolean",
+            "default": false
+          },
+          "translation": {
+            "type": "boolean",
+            "default": false
+          },
+          "imports": {
+            "type": "boolean",
+            "default": false
+          },
+          "recommendations": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "browse",
+          "search",
+          "audio",
+          "artwork",
+          "lyrics"
+        ]
+      },
+      "Artist": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/RawId"
+          },
+          "name": {
+            "type": "string"
+          },
+          "imageId": {
+            "$ref": "#/components/schemas/RawId"
+          },
+          "artistMbid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bio": {
+            "type": "string",
+            "maxLength": 1800
+          },
+          "genre": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "Track": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/RawId"
+          },
+          "title": {
+            "type": "string"
+          },
+          "duration": {
+            "type": "number",
+            "minimum": 0
+          },
+          "artist": {
+            "type": "string"
+          },
+          "artistId": {
+            "$ref": "#/components/schemas/RawId"
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Artist"
+            }
+          },
+          "album": {
+            "type": "string"
+          },
+          "albumId": {
+            "$ref": "#/components/schemas/RawId"
+          },
+          "track": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "disc": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "coverId": {
+            "$ref": "#/components/schemas/RawId"
+          },
+          "codec": {
+            "type": "string"
+          },
+          "bitrate": {
+            "type": "number",
+            "minimum": 0
+          },
+          "sampleRate": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "explicit": {
+            "type": "boolean",
+            "description": "Explicit parental advisory, when known."
+          },
+          "audioStatus": {
+            "type": "string",
+            "enum": [
+              "available",
+              "preparing",
+              "unavailable"
+            ]
+          },
+          "replayGainDb": {
+            "type": "number",
+            "minimum": -40,
+            "maximum": 20
+          },
+          "replayPeak": {
+            "type": "number",
+            "minimum": 1e-05,
+            "maximum": 32
+          },
+          "isrc": {
+            "type": "string",
+            "description": "Recording ISRC in normalized form or with hyphens"
+          },
+          "recordingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "releaseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "artistMbid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "genre": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "year": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 2999
+          },
+          "edition": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "externalIds": {
+            "type": "object",
+            "properties": {
+              "deezer": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9]{1,32}$"
+              },
+              "spotify": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9]{1,32}$"
+              },
+              "appleMusic": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9]{1,32}$"
+              }
+            }
+          },
+          "composer": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "producer": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "lyricist": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "bpm": {
+            "type": "integer",
+            "minimum": 20,
+            "maximum": 400
+          },
+          "mood": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "duration"
+        ]
+      },
+      "Album": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/RawId"
+          },
+          "title": {
+            "type": "string"
+          },
+          "artist": {
+            "type": "string"
+          },
+          "artistId": {
+            "$ref": "#/components/schemas/RawId"
+          },
+          "year": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "trackCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "coverId": {
+            "$ref": "#/components/schemas/RawId"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ]
+      },
+      "Playlist": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/RawId"
+          },
+          "title": {
+            "type": "string"
+          },
+          "trackCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "coverId": {
+            "$ref": "#/components/schemas/RawId"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ]
+      },
+      "TrackPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Track"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ]
+      },
+      "AlbumPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Album"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ]
+      },
+      "ArtistPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Artist"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ]
+      },
+      "PlaylistPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Playlist"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ]
+      },
+      "AlbumDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Album"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "tracks": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Track"
+                }
+              }
+            },
+            "required": [
+              "tracks"
+            ]
+          }
+        ]
+      },
+      "PlaylistDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Playlist"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "tracks": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Track"
+                }
+              }
+            },
+            "required": [
+              "tracks"
+            ]
+          }
+        ]
+      },
+      "ArtistDetail": {
+        "type": "object",
+        "properties": {
+          "artist": {
+            "$ref": "#/components/schemas/Artist"
+          },
+          "albums": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Album"
+            }
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Track"
+            }
+          }
+        },
+        "required": [
+          "artist",
+          "albums",
+          "tracks"
+        ]
+      },
+      "Search": {
+        "type": "object",
+        "properties": {
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Track"
+            }
+          },
+          "albums": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Album"
+            }
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Artist"
+            }
+          },
+          "playlists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Playlist"
+            }
+          }
+        }
+      },
+      "Featured": {
+        "type": "object",
+        "properties": {
+          "albums": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Album"
+            }
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Artist"
+            }
+          },
+          "playlists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Playlist"
+            }
+          }
+        }
+      },
+      "Manifest": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "integer",
+            "enum": [
+              1
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/Capabilities"
+          }
+        },
+        "required": [
+          "apiVersion",
+          "name",
+          "capabilities"
+        ]
+      },
+      "MusicReference": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "artist": {
+            "type": "string",
+            "maxLength": 220
+          },
+          "album": {
+            "type": "string",
+            "maxLength": 220
+          },
+          "explicit": {
+            "type": "boolean"
+          },
+          "duration": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 86400,
+            "description": "Seconds"
+          },
+          "isrc": {
+            "type": "string",
+            "description": "Recording ISRC in normalized form or with hyphens"
+          },
+          "recordingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "releaseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "artistMbid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "genre": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "year": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 2999
+          },
+          "edition": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "externalIds": {
+            "type": "object",
+            "properties": {
+              "deezer": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9]{1,32}$"
+              },
+              "spotify": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9]{1,32}$"
+              },
+              "appleMusic": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9]{1,32}$"
+              }
+            }
+          },
+          "key": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Opaque musical identity computed from the identifiers or labels"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "description": "Metadata only. No stream URL, token, server-local ID, artwork, path or access grant is transported."
+      },
+      "OrderStatus": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "processing",
+              "ready",
+              "rejected"
+            ]
+          },
+          "trackId": {
+            "$ref": "#/components/schemas/RawId"
+          },
+          "albumId": {
+            "$ref": "#/components/schemas/RawId"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "description": "Echo the request UUID. Ready requires a module-local trackId or albumId matching the kind and requested edition."
+      }
+    }
+  }
+}

@@ -1,0 +1,54 @@
+name: Server CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-check-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  music:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      RUST_CORE_BIN: ${{ github.workspace }}/core-rust/target/release/duomusic-core
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      - name: System dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg openssl
+      - name: Rust checks and tests
+        working-directory: core-rust
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+          cargo test --locked --workspace
+          cargo build --locked --release
+      - name: Public distribution boundary
+        run: |
+          python3 scripts/check-release.py
+          python3 scripts/package-sdk.py dist/DuoMusic-SDK-Node.zip
+          unzip -tq dist/DuoMusic-SDK-Node.zip
+      - name: Node API, playback, CLI and SDK
+        run: |
+          npm ci --ignore-scripts
+          npm test
+          python3 -m unittest discover -s packaging/node/tests -p '*test.py'
+          node --test test/optional/resource-alerts.test.js

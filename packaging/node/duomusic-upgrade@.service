@@ -1,0 +1,20 @@
+[Unit]
+Description=DuoMusic · verificar y aplicar una versión oficial
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/python3 -I /opt/duomusic-node/current/upgrade.py
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+User=root
+WorkingDirectory=/
+RuntimeMaxSec=20min
+PrivateTmp=yes
+ProtectHome=yes
+PrivateDevices=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+UMask=0077

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "name": "DuoMusic",
+  "plugins": [{
+    "id": "demo",
+    "name": "Estudio de prueba",
+    "description": "Una pista de ejemplo para probar el buscador, la portada, la letra y la reproducción de audio sin usar cuentas externas.",
+    "icon": "radio",
+    "version": "1.0.0",
+    "origin": "http://127.0.0.1:4000",
+    "capabilities": {"browse": true, "search": true, "audio": true, "artwork": true, "lyrics": true, "download": true}
+  }]
+}

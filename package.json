@@ -1,0 +1,18 @@
+{
+  "name": "duomusic-server-tests",
+  "version": "1.14.0",
+  "description": "DuoMusic server development tests. Node is not needed to run the server.",
+  "private": true,
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "test": "node scripts/test-server.cjs",
+    "test:sdk": "node --test test/module-check.test.js test/requests.test.js"
+  },
+  "devDependencies": {
+    "ws": "8.22.0"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,83 @@
+name: Linux and SDK release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 55
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check release ancestry and version
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          python3 scripts/check-release.py "$GITHUB_REF_NAME"
+      - name: Compile static binary and package
+        run: |
+          docker buildx build --platform "linux/$ARCH" --target native-output --output type=local,dest=dist/bin .
+          python3 packaging/node/build.py --arch "$ARCH" \
+            --binary dist/bin/duomusic-core --info dist/bin/build.json \
+            --licenses dist/bin/licenses --out dist/linux
+          archive="DuoMusic-Server-${GITHUB_REF_NAME#v}-linux-$ARCH"
+          (cd "dist/linux/$archive" && sha256sum --quiet -c SHA256SUMS)
+          mkdir -p published
+          cp "dist/linux/$archive.tar.gz" published/
+          if [ "$ARCH" = amd64 ]; then
+            python3 scripts/package-sdk.py published/DuoMusic-SDK-Node.zip
+          fi
+          (cd published && sha256sum -- * > "hashes-$ARCH")
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-${{ matrix.arch }}
+          path: published/
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: linux-*
+          merge-multiple: true
+          path: published
+      - name: Verify the assembled files and publish
+        working-directory: published
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          amd="DuoMusic-Server-$version-linux-amd64.tar.gz"
+          arm="DuoMusic-Server-$version-linux-arm64.tar.gz"
+          sdk="DuoMusic-SDK-Node.zip"
+          sha256sum --quiet -c hashes-amd64
+          sha256sum --quiet -c hashes-arm64
+          sha256sum "$amd" "$arm" "$sdk" > SHA256SUMS
+          gh release create --repo "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" \
+            --verify-tag --title "DuoMusic Server $version" --generate-notes \
+            "$amd" "$arm" "$sdk" SHA256SUMS

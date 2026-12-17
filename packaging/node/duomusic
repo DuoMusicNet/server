@@ -1,0 +1,417 @@
+#!/usr/bin/python3 -I
+"""Asistente de alta del nodo Linux. Mantiene el código inicial y las contraseñas en el nodo."""
+
+import argparse
+import contextlib
+import getpass
+import http.client
+import json
+import os
+from pathlib import Path
+import re
+import sqlite3
+import subprocess
+import sys
+import time
+from urllib.parse import urlsplit
+
+CONFIG = Path("/etc/duomusic-node/node.env")
+CORE = Path("/opt/duomusic-node/current/duomusic-core")
+DATA = Path("/var/lib/duomusic-node")
+LINK_RE = re.compile(r"[A-F0-9]{12}")
+NAME_RE = re.compile(r"[A-Za-z0-9._-]{4,64}")
+ERRORS = {
+    "INVALID_CREDENTIALS": "Revisa el usuario y la contraseña locales. Si los has olvidado, usa «duomusic clave».",
+    "ADMIN_REQUIRED": "Usa la cuenta de administrador local.",
+    "LOCAL_ADMIN_REQUIRED": "Necesitas iniciar sesión con el administrador de este equipo.",
+    "SETUP_CODE_REQUIRED": "El código inicial ha caducado o se ha sustituido. Ejecuta «duomusic» otra vez.",
+    "ALREADY_CONFIGURED": "Ya se ha creado una cuenta. Ejecuta «duomusic» para continuar.",
+    "LOGIN_BLOCKED": "Espera un minuto antes de volver a intentarlo.",
+    "LINK_EXPIRED": "El enlace ha caducado. Ejecuta «duomusic» para obtener otro.",
+    "SERVER_ALREADY_LINKED": "El directorio ya conoce este servidor. Revisa Mis servidores antes de continuar.",
+    "ACCOUNTS_UNAVAILABLE": "El nodo no puede contactar con la API de cuentas. Revisa la conexión y el reloj del equipo.",
+    "RELAY_NOT_CONFIGURED": "La pasarela no está habilitada en el directorio.",
+    "LOCAL_OWNER_REQUIRED": "Solo el administrador local que vinculó el servidor puede activar la pasarela.",
+    "ACCESS_DENIED": "La solicitud no está autorizada o ha caducado. Revisa la cuenta y el vínculo.",
+}
+
+
+class Problem(Exception):
+    pass
+
+
+def output(text):
+    print(text, flush=True)
+
+
+def yes(prompt):
+    return input(prompt + " [s/N] ").strip().lower() in {"s", "si", "sí", "y", "yes"}
+
+
+def password():
+    value = getpass.getpass("Elige una contraseña local (mínimo 8 caracteres): ")
+    if not 8 <= len(value) <= 1024:
+        raise Problem("Usa entre 8 y 1024 caracteres.")
+    if value != getpass.getpass("Repítela: "):
+        raise Problem("Las contraseñas no coinciden. No se ha guardado el cambio.")
+    return value
+
+
+def clean(text):
+    return "".join(c for c in str(text) if c.isprintable())[:128]
+
+
+def as_service(*args, value=None):
+    cmd = [
+        "/usr/sbin/runuser",
+        "-u",
+        "duomusic-node",
+        "--",
+        "/usr/bin/env",
+        "DATA_DIR=" + str(DATA),
+        str(CORE),
+        *args,
+    ]
+    p = subprocess.run(
+        cmd,
+        input=value,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        cwd="/",
+        env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LANG": "C.UTF-8"},
+    )
+    if p.returncode:
+        raise Problem("No se pudo completar la operación local. Prueba «duomusic estado».")
+    return p.stdout.strip()
+
+
+def portal(meta):
+    info = meta.get("accounts") or {}
+    origin = info.get("webOrigin") or info.get("origin") or ""
+    url = urlsplit(origin)
+    loopback = url.hostname in {"localhost", "127.0.0.1", "::1"}
+    if (
+        (url.scheme != "https" and not (loopback and url.scheme == "http"))
+        or not url.hostname
+        or url.username
+        or url.password
+        or url.path
+        or url.query
+        or url.fragment
+    ):
+        raise Problem(
+            "Configura el directorio de cuentas en node.env antes de vincular este equipo."
+        )
+    return origin
+
+
+class Node:
+    def __init__(self, port, account):
+        self.port = port
+        self.token = None
+        self.meta = self.api("")
+        if (
+            self.meta.get("serverId") != account
+            or self.meta.get("capabilities", {}).get("adminApi") is not True
+        ):
+            raise Problem("La aplicación en el puerto local no corresponde a esta instalación.")
+        self.id = account
+
+    def api(self, path, body=None, method=None):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=25)
+        headers = {"Accept": "application/json"}
+        if self.token:
+            headers["Authorization"] = "Bearer " + self.token
+        if body is not None:
+            headers["Content-Type"] = "application/json"
+        try:
+            conn.request(
+                method or ("GET" if body is None else "POST"),
+                "/api/v1" + path,
+                body=None if body is None else json.dumps(body),
+                headers=headers,
+            )
+            res = conn.getresponse()
+            result = json.loads(res.read(256 * 1024))
+            if not isinstance(result, dict):
+                raise Problem("Respuesta local inesperada.")
+            if not 200 <= res.status < 300:
+                code = result.get("error")
+                raise Problem(
+                    ERRORS.get(code, "El nodo ha rechazado la operación (HTTP %s)." % res.status)
+                )
+            return result
+        except (OSError, ValueError, http.client.HTTPException):
+            raise Problem(
+                "No se pudo contactar con el nodo. Comprueba «systemctl status duomusic-node»."
+            ) from None
+        finally:
+            conn.close()
+
+    def login(self, username, key, initial=None):
+        if initial:
+            self.api("/setup", {"username": username, "password": key, "code": initial})
+        reply = self.api(
+            "/auth/login", {"username": username, "password": key, "transport": "bearer"}
+        )
+        self.token = reply["session"]["token"]
+        if reply["user"]["role"] != "admin" or reply["serverId"] != self.id:
+            raise Problem("Utiliza una cuenta de administrador de este nodo.")
+
+    def logout(self):
+        if self.token:
+            with contextlib.suppress(Problem):
+                self.api("/auth/logout", {})
+            self.token = None
+
+    def pair(self, expected=None, seconds=300):
+        link = self.api("/admin/link")
+        if link["state"] == "active":
+            output("El servidor ya está vinculado. Se conserva el propietario.")
+            return
+        if link["state"] == "unlinking":
+            raise Problem("La desconexión está pendiente. Espera a que termine antes de vincular.")
+        web = portal(self.meta)
+        # Reuse an already approved request after an interrupted interactive run.
+        approval = link.get("approval") or {}
+        if not approval.get("subject"):
+            if link["state"] == "pending" and not yes(
+                "Hay una solicitud pendiente. ¿Generar un enlace nuevo?"
+            ):
+                raise Problem("Se ha conservado la solicitud anterior.")
+            request = self.api("/admin/link/start", {})
+            code = request.get("code", "")
+            if not LINK_RE.fullmatch(code) or request.get("serverId") != self.id:
+                raise Problem("No se pudo confirmar la solicitud del directorio.")
+            output("\nAbre este enlace y pulsa «Aprobar vínculo» en tu cuenta de DuoMusic.")
+            output(web + "/#link=" + code)
+            output("\nSi no puedes abrirlo, usa este código en Mis servidores → Vincular servidor")
+            output(code + "  ·  Válido durante cinco minutos. No lo compartas.")
+            output("Esperando tu aprobación…")
+            end = time.monotonic() + max(
+                0, min(seconds, (request["expiresAt"] - time.time() * 1000) / 1000)
+            )
+            while time.monotonic() < end:
+                time.sleep(2)
+                link = self.api("/admin/link")
+                approval = link.get("approval") or {}
+                if link.get("state") != "pending":
+                    break
+                if approval.get("subject") and approval.get("username"):
+                    break
+        name = approval.get("username") or ""
+        subject = approval.get("subject")
+        if not subject or not name or not NAME_RE.fullmatch(name):
+            raise Problem(ERRORS["LINK_EXPIRED"])
+        if expected is not None:
+            if name != expected:
+                raise Problem("La cuenta que aprobó el vínculo no coincide. No se ha confirmado.")
+        elif not yes(
+            "¿Es «" + clean(name) + "» tu cuenta de DuoMusic y quieres asignarle el servidor?"
+        ):
+            raise Problem("No se ha confirmado la propiedad.")
+        result = self.api("/admin/link/confirm", {"owner": name, "subject": subject})
+        if result.get("linked") is not True:
+            raise Problem("No se ha podido confirmar la vinculación.")
+        output("Cuenta vinculada correctamente.")
+
+    def enable(self):
+        probe = self.api("/admin/remote/test", {})
+        if not probe.get("available") or not probe.get("origin"):
+            raise Problem(ERRORS["RELAY_NOT_CONFIGURED"])
+        if not self.api("/admin/remote").get("enabled"):
+            self.api("/admin/remote", {"confirm": self.id, "origin": probe["origin"]}, "PUT")
+        for _ in range(18):
+            probe = self.api("/admin/remote/test", {})
+            if probe.get("connected") and probe.get("verified"):
+                output("Pasarela conectada y servidor verificado.")
+                return
+            time.sleep(1)
+        raise Problem(
+            "El vínculo está creado. El nodo está intentando conectar la pasarela. Revisa «duomusic estado»."
+        )
+
+
+def local_state():
+    if not CONFIG.is_file() or not CORE.is_file() or not (DATA / "core.sqlite").is_file():
+        raise Problem("No encuentro la instalación gestionada en este equipo.")
+    config = dict(
+        line.split("=", 1)
+        for line in CONFIG.read_text().splitlines()
+        if "=" in line and not line.startswith("#")
+    )
+    m = re.fullmatch(r"127\.0\.0\.1:([1-9]\d{0,4})", config.get("CORE_LISTEN", ""))
+    if not m or int(m[1]) > 65535 or Path(config.get("DATA_DIR", "")) != DATA:
+        raise Problem(
+            "Este equipo tiene una configuración personalizada. Consulta la API local configurada en CORE_LISTEN."
+        )
+    with contextlib.closing(
+        sqlite3.connect((DATA / "core.sqlite").as_uri() + "?mode=ro", uri=True, timeout=4)
+    ) as db:
+        db.execute("PRAGMA trusted_schema=OFF")
+        sid = db.execute("SELECT value FROM metadata WHERE key='server_id'").fetchone()[0]
+        owners = [
+            v[0]
+            for v in db.execute("SELECT username FROM users WHERE role='admin' ORDER BY username")
+        ]
+        state = db.execute("SELECT state FROM instance_link").fetchone()
+        remote = bool(db.execute("SELECT 1 FROM relay_settings").fetchone())
+    return Node(int(m[1]), sid), owners, state[0] if state else "local", remote
+
+
+def status(node, state, remote):
+    output(
+        "DuoMusic "
+        + clean(node.meta.get("version", ""))
+        + " · "
+        + clean(node.meta.get("serverName", ""))
+    )
+    output(
+        "Servicio activo. Administrador local "
+        + ("pendiente de crear." if node.meta["needsSetup"] else "configurado.")
+    )
+    output(
+        "Vínculo "
+        + {
+            "local": "sin iniciar.",
+            "pending": "pendiente de aprobación o confirmación.",
+            "active": "activo.",
+            "unlinking": "en proceso de retirada.",
+        }.get(state, "desconocido.")
+    )
+    output("Pasarela " + ("habilitada." if remote else "desactivada."))
+    output("API local http://127.0.0.1:" + str(node.port) + "/api/v1")
+
+
+def configure(node, action, value):
+    if action == "nombre":
+        response=node.api("/admin/server",{"name":value,"current":node.meta["serverName"]},"PATCH")
+        output("Nombre actualizado a «" + clean(response["serverName"]) + "».")
+        return
+    if action == "escanear":
+        node.api("/admin/scan",{})
+        output("Escaneo solicitado.")
+        return
+    if action == "usuarios":
+        people=node.api("/admin/users")["items"]
+        for user in people:
+            output(clean(user["username"]) + " · " + clean(user["role"]))
+        return
+    inventory=node.api("/admin/sources")
+    if action == "crear-biblioteca":
+        inventory=node.api("/admin/sources", {"type":"local","name":value,
+                 "revision":inventory["revision"],"createFolder":True})
+        output("Biblioteca creada.")
+    for source in inventory.get("items",[]):
+        output(clean(source["id"]) + " · " + clean(source.get("name") or source["id"])
+               + (" (desactivada)" if source.get("enabled") is False else ""))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "accion", nargs="?", choices=("vincular", "estado", "clave", "local", "actualizaciones", "manual", "nombre", "bibliotecas", "crear-biblioteca", "escanear", "usuarios"), default="vincular"
+    )
+    parser.add_argument("valor",nargs="?",help="Nombre para nombre o crear-biblioteca")
+    args = parser.parse_args()
+    if args.accion in ("nombre","crear-biblioteca"):
+        if not args.valor or not args.valor.strip() or not args.valor.isprintable():
+            parser.error("Indica un nombre válido entre comillas.")
+    elif args.valor is not None:
+        parser.error("Esta orden no necesita argumentos.")
+    os.umask(0o077)
+    if os.geteuid() != 0:
+        raise Problem("Ejecuta «sudo duomusic» en el equipo de música.")
+    if args.accion in ("actualizaciones", "manual"):
+        enable = args.accion == "actualizaciones"
+        if enable:
+            output("El propietario podrá instalar versiones oficiales firmadas desde Gestionar → Sistema.")
+            if not sys.stdin.isatty() or input("¿Activar esta opción? [s/N] ").strip().lower() not in ("s", "si", "sí"):
+                return
+        result = subprocess.run(["/usr/bin/python3", "-I", str(CORE.with_name("upgrade.py")),
+                                 "enable" if enable else "disable"], stdin=subprocess.DEVNULL)
+        if result.returncode:
+            raise Problem("Revisa la edición del nodo, OpenSSL, systemd y la clave pública de firma.")
+        output("Actualizaciones verificadas disponibles." if enable else "Actualizaciones solo desde la consola.")
+        return
+    node, admins, state, remote = local_state()
+    status(node, state, remote)
+    if args.accion == "estado":
+        return
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        raise Problem("Abre una terminal interactiva y ejecuta «sudo duomusic».")
+    if args.accion == "vincular":
+        web = portal(node.meta)
+        if state == "active" and remote:
+            output("Tu servidor ya está configurado. Abre " + web + "/servers")
+            return
+    if node.meta["needsSetup"]:
+        output(
+            "\nSe creará el administrador local «admin». Usa una contraseña exclusiva para este equipo."
+        )
+        username = "admin"
+        key = password()
+        initial = as_service("setup-code")
+    else:
+        if not admins:
+            raise Problem("No se ha encontrado un administrador local.")
+        username = (
+            admins[0] if len(admins) == 1 else input("Nombre del administrador local: ").strip()
+        )
+        if username not in admins:
+            raise Problem("Administrador local no encontrado.")
+        if args.accion == "clave":
+            if not yes(
+                "¿Cambiar la contraseña de «"
+                + clean(username)
+                + "» y cerrar sus sesiones actuales?"
+            ):
+                return
+            as_service("user", "passwd", username, "--password-stdin", value=password() + "\n")
+            output("Contraseña local actualizada.")
+            return
+        if args.accion == "local":
+            return
+        key = getpass.getpass("Contraseña local de «" + clean(username) + "»: ")
+        initial = None
+    try:
+        node.login(username, key, initial)
+        del key, initial
+        if args.accion in ("nombre", "bibliotecas", "crear-biblioteca", "escanear", "usuarios"):
+            configure(node, args.accion, args.valor)
+            return
+        if args.accion != "vincular":
+            output("Administrador local preparado.")
+            return
+        node.pair()
+        if not node.api("/admin/remote").get("enabled"):
+            output(
+                "La pasarela permite reproducir desde la web mediante conexión saliente. Su operador procesa el audio y la sesión."
+            )
+            if not yes("¿Activar la pasarela de DuoMusic?"):
+                output("Vinculado. Para activar la pasarela más adelante ejecuta «sudo duomusic».")
+                return
+        node.enable()
+        output("Abre " + web + "/servers y pulsa «Escuchar».")
+    finally:
+        node.logout()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Problem as e:
+        sys.exit(str(e))
+    except (KeyboardInterrupt, EOFError):
+        sys.exit("\nAsistente detenido. Vuelve a ejecutar «sudo duomusic» para continuar.")
+    except (
+        OSError,
+        ValueError,
+        KeyError,
+        IndexError,
+        TypeError,
+        subprocess.SubprocessError,
+        sqlite3.Error,
+    ):
+        sys.exit("No se pudo completar la configuración. Revisa «sudo duomusic estado».")

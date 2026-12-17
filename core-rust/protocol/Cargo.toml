@@ -1,0 +1,12 @@
+[package]
+name = "duomusic-protocol"
+version = "1.0.0"
+license = "MIT"
+edition = "2024"
+publish = false
+
+[dependencies]
+http = "1"
+sha2 = "0.10"
+uuid = "1"
+url = "2"
