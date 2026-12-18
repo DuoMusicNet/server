@@ -2465,6 +2465,26 @@
           "mood": {
             "type": "string",
             "maxLength": 300
+          },
+          "coverUrlHi": {
+            "type": "string",
+            "description": "Optional static artwork above the base cover; absolute HTTPS or a /api/v1/ path on the core origin."
+          },
+          "coverMotionUrl": {
+            "type": "string",
+            "description": "Optional animated cover loop (HLS 1:1)."
+          },
+          "coverMotionTallUrl": {
+            "type": "string",
+            "description": "Optional animated cover loop (HLS 3:4)."
+          },
+          "coverMotionPoster": {
+            "type": "string",
+            "description": "Optional static poster frame of the 1:1 loop."
+          },
+          "coverMotionTallPoster": {
+            "type": "string",
+            "description": "Optional static poster frame of the 3:4 loop."
           }
         },
         "required": [
@@ -2498,6 +2518,26 @@
           },
           "coverId": {
             "$ref": "#/components/schemas/RawId"
+          },
+          "coverUrlHi": {
+            "type": "string",
+            "description": "Optional static artwork above the base cover; absolute HTTPS or a /api/v1/ path on the core origin."
+          },
+          "coverMotionUrl": {
+            "type": "string",
+            "description": "Optional animated cover loop (HLS 1:1)."
+          },
+          "coverMotionTallUrl": {
+            "type": "string",
+            "description": "Optional animated cover loop (HLS 3:4)."
+          },
+          "coverMotionPoster": {
+            "type": "string",
+            "description": "Optional static poster frame of the 1:1 loop."
+          },
+          "coverMotionTallPoster": {
+            "type": "string",
+            "description": "Optional static poster frame of the 3:4 loop."
           }
         },
         "required": [
@@ -2520,6 +2560,26 @@
           },
           "coverId": {
             "$ref": "#/components/schemas/RawId"
+          },
+          "coverUrlHi": {
+            "type": "string",
+            "description": "Optional static artwork above the base cover; absolute HTTPS or a /api/v1/ path on the core origin."
+          },
+          "coverMotionUrl": {
+            "type": "string",
+            "description": "Optional animated cover loop (HLS 1:1)."
+          },
+          "coverMotionTallUrl": {
+            "type": "string",
+            "description": "Optional animated cover loop (HLS 3:4)."
+          },
+          "coverMotionPoster": {
+            "type": "string",
+            "description": "Optional static poster frame of the 1:1 loop."
+          },
+          "coverMotionTallPoster": {
+            "type": "string",
+            "description": "Optional static poster frame of the 3:4 loop."
           }
         },
         "required": [

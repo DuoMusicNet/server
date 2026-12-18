@@ -30,9 +30,17 @@ export interface Track extends MusicalReference {
   composer?: string
   mood?: string
   bpm?: number
+  /** Static artwork above the base cover: absolute HTTPS or the core's artwork path. */
+  coverUrlHi?: string
+  /** Animated cover (Apple Music loop, HLS) and its static poster frame. */
+  coverMotionUrl?: string
+  coverMotionTallUrl?: string
+  coverMotionPoster?: string
+  coverMotionTallPoster?: string
 }
 export interface Artist { id:string, name:string, imageId?:string, bio?:string }
-export interface Collection { id:string, title:string, trackCount:number, coverId?:string, artist?:string, year?:number }
+export interface Collection { id:string, title:string, trackCount:number, coverId?:string, artist?:string, year?:number,
+  coverUrlHi?:string, coverMotionUrl?:string, coverMotionTallUrl?:string, coverMotionPoster?:string, coverMotionTallPoster?:string }
 export interface Catalog { tracks?:Track[], artists?:Artist[], albums?:Collection[], playlists?:Collection[] }
 export type Media = { type:string, etag?:string } & ({data:Buffer} | {size:number, open:(start:number,endInclusive:number)=>Readable|Promise<Readable>})
 export type RequestState = { id:string } & ({ status:'processing'|'rejected' }|{status:'ready',trackId:string}|{status:'ready',albumId:string})

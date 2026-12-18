@@ -506,8 +506,17 @@ impl Catalog {
             }
             ["catalog", "tracks", encoded, "motion"] => {
                 let id = decode(encoded)?;
-                self.detail("tracks", &id, access).await?;
-                json!({"id":id})
+                let track = self.detail("tracks", &id, access).await?;
+                let mut value = json!({"id":id});
+                for field in [
+                    "coverMotionUrl", "coverMotionTallUrl", "coverMotionPoster",
+                    "coverMotionTallPoster",
+                ] {
+                    if let Some(url) = track[field].as_str() {
+                        value[field] = json!(url);
+                    }
+                }
+                value
             }
             _ => return Err(ApiError::missing()),
         };

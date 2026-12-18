@@ -305,6 +305,18 @@ impl Remote {
             if !raw["artistId"].is_null() && raw["artistId"] != "" {
                 v["artistId"] = json!(self.full(&raw["artistId"])?);
             }
+            // Optional high-resolution and animated artwork from the module:
+            // an absolute HTTPS URL (the module's own provider, for example the
+            // Apple loops) or the core's artwork relay path. Everything else
+            // arrives untouched, so a missing field stays absent.
+            for field in [
+                "coverUrlHi", "coverMotionUrl", "coverMotionTallUrl",
+                "coverMotionPoster", "coverMotionTallPoster",
+            ] {
+                if let Some(url) = media_url(&raw[field]) {
+                    v[field] = json!(url);
+                }
+            }
         }
         if kind == "tracks" {
             if let Some(code) = raw["isrc"].as_str().and_then(crate::music_ref::valid_isrc) {
@@ -639,6 +651,19 @@ fn text(v: &Value) -> String {
         .chars()
         .take(300)
         .collect()
+}
+
+/// Media URL de arte del módulo: HTTPS absoluto (el propio proveedor del
+/// módulo, p. ej. los loops de Apple) o la ruta de artwork del core. Se
+/// rechaza todo lo demás; el CSP del portal decide qué hosts carga el
+/// navegador.
+fn media_url(value: &Value) -> Option<String> {
+    let text = value.as_str()?.trim();
+    let ok = (text.starts_with("https://")
+        && text.len() <= 2048
+        && !text.chars().any(char::is_control))
+        || (text.starts_with("/api/v1/") && text.len() <= 512 && !text.contains(".."));
+    ok.then(|| text.to_owned())
 }
 
 #[cfg(test)]

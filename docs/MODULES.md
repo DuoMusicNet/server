@@ -110,6 +110,14 @@ Example track returned by a module:
 
 Required track fields are `id`, `title`, and `duration`. Duration is measured in seconds, bitrate in kbps, and sample rate in Hz. Omit `artistId`, `albumId`, `coverId`, or `imageId` when unavailable; when present, they must be valid IDs.
 
+Albums and tracks may optionally carry higher-resolution and animated artwork that the core forwards to clients as-is:
+
+- `coverUrlHi`: static artwork above the base `coverId`, for example the provider's 2000×2000 template.
+- `coverMotionUrl` and `coverMotionTallUrl`: animated cover loops (HLS 1:1 and 3:4, for example the Apple Music `editorialVideo` loops).
+- `coverMotionPoster` and `coverMotionTallPoster`: static poster frame of each loop, used behind the video and as the fallback when motion is off.
+
+Each value must be an absolute `https://` URL or a `/api/v1/` path on the core origin, up to 2 KB. The web player animates the square loop over the poster and uses `coverUrlHi` for large renders; every other value is ignored. For the loops to reach the browser, the portal allows the Apple media hosts (`*.apple.com`, `*.mzstatic.com`, `*.cdn-apple.com`, `*.mzf.nl`); artwork served through the core relay always works.
+
 Complete models and required fields are defined in OpenAPI. Albums use `{id,title,artist?,artistId?,year?,trackCount?,coverId?}`; playlists use `{id,title,trackCount?,coverId?}`; artists use `{id,name,imageId?}`.
 
 `coverId` and `imageId` identify binary resources at `/artwork/{id}`. DuoMusic Server maps these to artwork paths on the music origin. Linked servers and private artwork deployments require a music session. The contract does not use `coverUrl`, `streamUrl`, or redirects to providers: platform references stay inside the module.

@@ -26,7 +26,11 @@ test('protected module playback delivers keys and CENC bytes through the core',
   const received=[];
   let mode='normal';
   const track={id:'t_enc',title:'Protegida',artist:'Lumen',artists:[{id:'a_lumen',name:'Lumen'}],
-    artistId:'a_lumen',duration:8,codec:'aac'};
+    artistId:'a_lumen',duration:8,codec:'aac',
+    coverUrlHi:'https://is1-ssl.mzstatic.com/image/thumb/test/2000x2000bb.jpg',
+    coverMotionUrl:'https://mvod.itunes.apple.com/loop/t_enc.m3u8',
+    coverMotionPoster:'https://is1-ssl.mzstatic.com/image/thumb/test/1200x1200bb.jpg',
+    streamUrl:'https://outside.example.test/private.m3u8'};
   const manifest=fullId=>`<?xml version="1.0" encoding="UTF-8"?>`
     +`<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" xmlns:cenc="urn:mpeg:cenc:2013" profiles="urn:mpeg:dash:profile:isoff-live:2011"`
     +` type="static" mediaPresentationDuration="PT8S" minBufferTime="PT2S">`
@@ -87,9 +91,22 @@ test('protected module playback delivers keys and CENC bytes through the core',
     assert.equal(drm.data.info.provider,'sample');
     assert.equal(drm.data.info.codec,'mp4a.40.2');
     assert.equal(drm.data.info.sampleRate,48000);
-    const asked=JSON.stringify(handlers);
-    void asked;
     assert.ok(received.length===0,'the descriptor answer alone must not fetch segments');
+  });
+
+  await t.test('animated artwork fields reach the catalog and the motion route', async()=>{
+    const detail=await service.call('/catalog/tracks/sample%3At_enc',{token});
+    assert.equal(detail.status,200);
+    assert.equal(detail.data.coverUrlHi,track.coverUrlHi);
+    assert.equal(detail.data.coverMotionUrl,track.coverMotionUrl);
+    assert.equal(detail.data.coverMotionPoster,track.coverMotionPoster);
+    assert.equal(detail.data.streamUrl,undefined,'private module URLs never reach the catalog');
+    const motion=await service.call('/catalog/tracks/sample%3At_enc/motion',{token});
+    assert.equal(motion.status,200);
+    assert.equal(motion.data.id,'sample:t_enc');
+    assert.equal(motion.data.coverMotionUrl,track.coverMotionUrl);
+    assert.equal(motion.data.coverMotionPoster,track.coverMotionPoster);
+    assert.equal(motion.data.coverMotionTallUrl,undefined);
   });
 
   await t.test('modules without protected playback keep the progressive descriptor', async()=>{
