@@ -310,8 +310,11 @@ impl Remote {
             // Apple loops) or the core's artwork relay path. Everything else
             // arrives untouched, so a missing field stays absent.
             for field in [
-                "coverUrlHi", "coverMotionUrl", "coverMotionTallUrl",
-                "coverMotionPoster", "coverMotionTallPoster",
+                "coverUrlHi",
+                "coverMotionUrl",
+                "coverMotionTallUrl",
+                "coverMotionPoster",
+                "coverMotionTallPoster",
             ] {
                 if let Some(url) = media_url(&raw[field]) {
                     v[field] = json!(url);
@@ -512,17 +515,20 @@ impl Remote {
         let mut params = options.params();
         params.push(("core", self.id.as_str()));
         let bytes = match self
-            .bytes(&format!("/playback/{raw}"), &params, 256 * 1024, self.timeout)
+            .bytes(
+                &format!("/playback/{raw}"),
+                &params,
+                256 * 1024,
+                self.timeout,
+            )
             .await
         {
             Ok(bytes) => bytes,
             Err(error) if error.code == "NOT_FOUND" && error.status == 404 => return Ok(None),
             Err(error) => return Err(error),
         };
-        let value: Value = serde_json::from_slice(
-            &bytes.ok_or_else(invalid)?,
-        )
-        .map_err(|_| invalid())?;
+        let value: Value =
+            serde_json::from_slice(&bytes.ok_or_else(invalid)?).map_err(|_| invalid())?;
         if value["drm"] != "clearkey" {
             return Err(invalid());
         }
@@ -532,7 +538,11 @@ impl Remote {
         }
         let hex = |value: &Value| -> Option<String> {
             let text = value.as_str()?;
-            (text.len() == 32 && text.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))).then(|| text.to_owned())
+            (text.len() == 32
+                && text
+                    .bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)))
+            .then(|| text.to_owned())
         };
         let mut map = serde_json::Map::new();
         for (kid, key) in keys {
@@ -544,7 +554,9 @@ impl Remote {
         if manifest.len() > 256 * 1024
             || manifest.len() < 40
             || !manifest.starts_with(['<', ' ', '\t'])
-            || !manifest.as_bytes()[..400.min(manifest.len())].windows(3).any(|w| w == b"MPD")
+            || !manifest.as_bytes()[..400.min(manifest.len())]
+                .windows(3)
+                .any(|w| w == b"MPD")
         {
             return Err(invalid());
         }
@@ -659,10 +671,9 @@ fn text(v: &Value) -> String {
 /// navegador.
 fn media_url(value: &Value) -> Option<String> {
     let text = value.as_str()?.trim();
-    let ok = (text.starts_with("https://")
-        && text.len() <= 2048
-        && !text.chars().any(char::is_control))
-        || (text.starts_with("/api/v1/") && text.len() <= 512 && !text.contains(".."));
+    let ok =
+        (text.starts_with("https://") && text.len() <= 2048 && !text.chars().any(char::is_control))
+            || (text.starts_with("/api/v1/") && text.len() <= 512 && !text.contains(".."));
     ok.then(|| text.to_owned())
 }
 

@@ -148,7 +148,9 @@ impl Catalog {
             let mut info = json!({"sourceCodec":track["codec"],"duration":track["duration"],"provider":source.id,"seekable":true,
             "replayGainDb":track["replayGainDb"],"replayPeak":track["replayPeak"]});
             for field in ["codec", "bitrate", "sampleRate"] {
-                if drm["info"][field].as_i64().map(|n| n != 0).unwrap_or(true) && drm["info"][field] != "" {
+                if drm["info"][field].as_i64().map(|n| n != 0).unwrap_or(true)
+                    && drm["info"][field] != ""
+                {
                     info[field] = drm["info"][field].clone();
                 }
             }
@@ -224,7 +226,8 @@ impl Catalog {
                             } else {
                                 Body::from(bytes)
                             })
-                            .map_err(|_| ApiError::missing());                    }
+                            .map_err(|_| ApiError::missing());
+                    }
                     self.media
                         .artwork(
                             local.file(&id).await?,
@@ -345,8 +348,14 @@ impl Catalog {
                     .filter(|(key, _)| {
                         !matches!(
                             key.as_str(),
-                            "quality" | "format" | "layout" | "spatial" | "source"
-                                | "provider" | "download" | "prepare"
+                            "quality"
+                                | "format"
+                                | "layout"
+                                | "spatial"
+                                | "source"
+                                | "provider"
+                                | "download"
+                                | "prepare"
                         )
                     })
                     .map(|(key, value)| (key.clone(), value.clone()))
@@ -509,7 +518,9 @@ impl Catalog {
                 let track = self.detail("tracks", &id, access).await?;
                 let mut value = json!({"id":id});
                 for field in [
-                    "coverMotionUrl", "coverMotionTallUrl", "coverMotionPoster",
+                    "coverMotionUrl",
+                    "coverMotionTallUrl",
+                    "coverMotionPoster",
                     "coverMotionTallPoster",
                 ] {
                     if let Some(url) = track[field].as_str() {
