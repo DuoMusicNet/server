@@ -116,7 +116,7 @@ Albums and tracks may optionally carry higher-resolution and animated artwork th
 - `coverMotionUrl` and `coverMotionTallUrl`: animated cover loops (HLS 1:1 and 3:4, for example the Apple Music `editorialVideo` loops).
 - `coverMotionPoster` and `coverMotionTallPoster`: static poster frame of each loop, used behind the video and as the fallback when motion is off.
 
-Each value must be an absolute `https://` URL or a `/api/v1/` path on the core origin, up to 2 KB. The web player animates the square loop over the poster and uses `coverUrlHi` for large renders; every other value is ignored. For the loops to reach the browser, the portal allows the Apple media hosts (`*.apple.com`, `*.mzstatic.com`, `*.cdn-apple.com`, `*.mzf.nl`); artwork served through the core relay always works.
+Each value must be an absolute `https://` URL or a `/api/v1/` path on the core origin, up to 2 KB. The web player animates the square loop over the poster and uses `coverUrlHi` for large renders; every other value is ignored. The loop must be video — an HLS manifest (`*.apple.com`, for example the Apple Music `editorialVideo` loops) or a direct `mp4`/`webm` the browser can decode; an image URL (WebP, GIF, PNG) is never animated as a loop, so the poster stays still until the module serves video. For the loops to reach the browser, the portal allows the Apple media hosts (`*.apple.com`, `*.mzstatic.com`, `*.cdn-apple.com`, `*.mzf.nl`); artwork served through the core relay always works.
 
 Complete models and required fields are defined in OpenAPI. Albums use `{id,title,artist?,artistId?,year?,trackCount?,coverId?}`; playlists use `{id,title,trackCount?,coverId?}`; artists use `{id,name,imageId?}`.
 
