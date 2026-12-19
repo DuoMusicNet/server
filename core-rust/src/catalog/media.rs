@@ -33,6 +33,9 @@ pub struct AudioOptions {
     pub format: String,
     pub layout: Option<String>,
     pub spatial: Option<String>,
+    /// `layout=hls`: el cliente pide la lista HLS del flujo indexado; el audio
+    /// de detrás es `layout=2` y la ruta responde con el manifiesto.
+    pub hls: bool,
 }
 impl AudioOptions {
     pub fn from_query(query: &Query) -> Result<Self> {
@@ -41,10 +44,18 @@ impl AudioOptions {
             .filter(|s| !s.is_empty())
             .map(String::as_str)
             .unwrap_or("original");
-        let layout = query
+        let raw_layout = query
             .get("layout")
             .filter(|s| !s.is_empty())
             .map(String::as_str);
+        if !matches!(raw_layout, None | Some("1" | "2" | "hls")) {
+            return Err(ApiError::invalid("Invalid audio options."));
+        }
+        // `layout=hls` pide la lista HLS del flujo indexado: el audio de detrás
+        // es el de `layout=2` (fMP4 con sidx), así que el formato por defecto y
+        // las opciones para la fuente se normalizan a ese flujo.
+        let hls = raw_layout == Some("hls");
+        let layout = if hls { Some("2") } else { raw_layout };
         let format = query
             .get("format")
             .filter(|s| !s.is_empty())
@@ -55,7 +66,6 @@ impl AudioOptions {
                 "mp4"
             });
         if !matches!(quality, "original" | "320" | "192" | "128")
-            || !matches!(layout, None | Some("1" | "2"))
             || !matches!(format, "original" | "mp3" | "mp4")
             || (format == "original" && quality != "original")
         {
@@ -70,6 +80,7 @@ impl AudioOptions {
             format: format.into(),
             layout: layout.map(String::from),
             spatial,
+            hls,
         })
     }
     pub fn params(&self) -> Vec<(&str, &str)> {
@@ -434,6 +445,34 @@ impl Media {
         convert: bool,
         background: bool,
     ) -> Result<Response> {
+        let duration = source.track["duration"].to_string();
+        let (file, ty, codec, delivery, bitrate, rate) = self
+            .audio_file(source, options, convert, background)
+            .await?;
+        let mut res = serve(file, ty, *method == Method::HEAD, headers, false).await?;
+        for (k, v) in [
+            ("x-audio-codec", codec.to_owned()),
+            ("x-audio-bitrate", bitrate.to_string()),
+            ("x-audio-sample-rate", rate.to_string()),
+            ("x-audio-duration", duration),
+            ("x-audio-delivery", delivery.to_owned()),
+        ] {
+            if let Ok(val) = v.parse() {
+                res.headers_mut().insert(k, val);
+            }
+        }
+        Ok(res)
+    }
+
+    /// Prepara (o reutiliza del caché) el fichero servible para las opciones
+    /// pedidas. La lista HLS de `layout=hls` lo usa para leer el `sidx`.
+    pub async fn audio_file(
+        &self,
+        source: AudioFile,
+        options: AudioOptions,
+        convert: bool,
+        background: bool,
+    ) -> Result<(tokio::fs::File, &'static str, String, String, u64, u64)> {
         let path = checked(&source.root, &source.path).await?;
         let meta = tokio::fs::metadata(&path)
             .await
@@ -503,19 +542,14 @@ impl Media {
                 ty,
             )
         };
-        let mut res = serve(file, ty, *method == Method::HEAD, headers, false).await?;
-        for (k, v) in [
-            ("x-audio-codec", codec.to_owned()),
-            ("x-audio-bitrate", bitrate.to_string()),
-            ("x-audio-sample-rate", rate.to_string()),
-            ("x-audio-duration", source.track["duration"].to_string()),
-            ("x-audio-delivery", delivery.to_owned()),
-        ] {
-            if let Ok(val) = v.parse() {
-                res.headers_mut().insert(k, val);
-            }
-        }
-        Ok(res)
+        Ok((
+            file,
+            ty,
+            codec.to_owned(),
+            delivery.to_owned(),
+            bitrate,
+            rate,
+        ))
     }
     pub async fn artwork(
         &self,

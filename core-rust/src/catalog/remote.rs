@@ -492,6 +492,30 @@ impl Remote {
         }
         Ok(item)
     }
+    /// Prefijo del fichero de audio del módulo (para leer su `sidx` y generar
+    /// la lista HLS en el servidor). Devuelve hasta 64 KB; el módulo puede
+    /// ignorar el rango y devolver 200 con todo el fichero.
+    pub async fn prefix(&self, id: &str, options: &AudioOptions) -> Result<Option<Vec<u8>>> {
+        let _slot = self.permit().await?;
+        let req = self
+            .request(Method::GET, &format!("/audio/{}", self.raw(id)?))
+            .query(&options.params())
+            .header(header::RANGE, "bytes=0-65535");
+        let res = req.send().await.map_err(|_| unavailable())?;
+        let status = res.status();
+        if !matches!(status.as_u16(), 200 | 206) {
+            return Err(status_error(status));
+        }
+        let mut bytes = Vec::with_capacity(65536);
+        let mut stream = res.bytes_stream();
+        while let Some(chunk) = stream.next().await {
+            bytes.extend_from_slice(&chunk.map_err(|_| unavailable())?);
+            if bytes.len() >= 65536 {
+                break;
+            }
+        }
+        Ok(Some(bytes))
+    }
     pub async fn lyrics(&self, id: &str) -> Result<Option<String>> {
         if !self.supports("lyrics").await? {
             return Ok(None);

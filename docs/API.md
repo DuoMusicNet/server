@@ -159,6 +159,13 @@ Local albums use album artist, title and available MusicBrainz release IDs. A di
 
 For local audio, `format=original` requires `quality=original` and returns the file unchanged. MP4 at original quality preserves AAC, ALAC, FLAC, and Opus; other codecs are converted to AAC at 320 kbps. Numeric MP4 qualities always produce stereo AAC at 48 kHz. MP3 is converted to the requested bitrate, or 320 kbps for `original` quality.
 
+`layout=hls` returns the indexed fMP4 stream as a native HLS VOD playlist
+(`application/vnd.apple.mpegurl`) with byte ranges of the same audio route
+(segments reference the same path with `layout=2`), so native players such as
+AVPlayer on iOS consume it directly without an on-device loader. It requires a
+stream that carries a fragment index (`sidx`); otherwise the route answers
+`422 AUDIO_NOT_SUPPORTED`. `HEAD` serves the playlist without a body.
+
 Additional presentation options sent by a client do not change local file selection. The actual format and codec are reported in `Content-Type`, `X-Audio-Codec`, `X-Audio-Bitrate`, `X-Audio-Sample-Rate`, and `X-Audio-Duration`. Clients may need to read these headers to display playback quality. External modules implement the requested combinations themselves or return `422` when unsupported.
 
 Mobile client example:

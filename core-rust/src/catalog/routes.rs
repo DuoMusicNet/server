@@ -318,6 +318,69 @@ impl Catalog {
             }
             if *kind == "audio" {
                 let options = AudioOptions::from_query(&q)?;
+                if options.hls {
+                    // URI de los segmentos: la misma petición con layout=2 (la
+                    // ruta completa que recibe el servidor; válida directa y
+                    // por la pasarela).
+                    let parts =
+                        url::form_urlencoded::parse(request.uri().query().unwrap_or("").as_bytes())
+                            .filter(|(k, _)| k != "layout")
+                            .map(|(k, v)| (k.to_string(), v.to_string()))
+                            .collect::<Vec<_>>();
+                    let mut pairs = parts.clone();
+                    pairs.push(("layout".into(), "2".into()));
+                    let segment_query = url::form_urlencoded::Serializer::new(String::new())
+                        .extend_pairs(pairs.iter().map(|(k, v)| (k.as_str(), v.as_str())))
+                        .finish();
+                    let segment_uri = format!("{}?{segment_query}", request.uri().path());
+                    let stream_options = AudioOptions {
+                        hls: false,
+                        ..options.clone()
+                    };
+                    let prefix = match &source.driver {
+                        Driver::Http(r) => r.prefix(&id, &stream_options).await?,
+                        Driver::Local(s) => {
+                            let file = s.file(&id).await?;
+                            let (mut f, ..) = self
+                                .media
+                                .audio_file(file, stream_options, access.transcode, false)
+                                .await?;
+                            use tokio::io::AsyncReadExt;
+                            let mut buf = vec![0u8; 65536];
+                            let mut len = 0usize;
+                            loop {
+                                let read = f
+                                    .read(&mut buf[len..])
+                                    .await
+                                    .map_err(|_| ApiError::new(502, "SOURCE_UNAVAILABLE"))?;
+                                if read == 0 {
+                                    break;
+                                }
+                                len += read;
+                                if len == buf.len() {
+                                    break;
+                                }
+                            }
+                            buf.truncate(len);
+                            Some(buf)
+                        }
+                    };
+                    let prefix = prefix.unwrap_or_default();
+                    let index = match super::sidx::parse(&prefix) {
+                        Some(index) => index,
+                        None => {
+                            let mut e = ApiError::new(422, "AUDIO_NOT_SUPPORTED");
+                            e.message = format!("prefijo {} bytes", prefix.len());
+                            return Err(e);
+                        }
+                    };
+                    return hls_playlist(
+                        &index,
+                        &segment_uri,
+                        &method,
+                        source.stream_access.clone(),
+                    );
+                }
                 let download = super::downloads::requested(request.uri().query())?;
                 let background = q.get("prepare").is_some_and(|s| s == "1");
                 if background
@@ -534,6 +597,59 @@ impl Catalog {
         access.clean_results(&mut result);
         Ok(reply(result))
     }
+}
+
+/// Lista HLS VOD de rangos de bytes sobre el fMP4 indexado: la consume el
+/// reproductor nativo (AVPlayer en iOS) sin loader en el dispositivo.
+fn hls_playlist(
+    index: &super::sidx::Index,
+    segment_uri: &str,
+    method: &Method,
+    access: super::StreamAccess,
+) -> Result<Response> {
+    let target = index
+        .segments
+        .iter()
+        .map(|s| s.duration)
+        .fold(0f64, f64::max)
+        .ceil()
+        .max(1.0) as u64;
+    let mut body = String::with_capacity(64 + index.segments.len() * 96);
+    body.push_str(
+        "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-PLAYLIST-TYPE:VOD\n#EXT-X-INDEPENDENT-SEGMENTS\n",
+    );
+    body.push_str(&format!("#EXT-X-TARGETDURATION:{target}\n"));
+    body.push_str(&format!(
+        "#EXT-X-MAP:URI=\"{segment_uri}\",BYTERANGE=\"{}@0\"\n",
+        index.init_length
+    ));
+    for s in &index.segments {
+        body.push_str(&format!("#EXTINF:{:.6},\n", s.duration));
+        body.push_str(&format!("#EXT-X-BYTERANGE:{}@{}\n", s.size, s.offset));
+        body.push_str(&format!("{segment_uri}\n"));
+    }
+    body.push_str("#EXT-X-ENDLIST\n");
+
+    let mut response = Response::builder()
+        .status(StatusCode::OK)
+        .header(
+            axum::http::header::CONTENT_TYPE,
+            "application/vnd.apple.mpegurl",
+        )
+        .header(axum::http::header::CACHE_CONTROL, "private, no-store");
+    if *method == Method::HEAD {
+        response = response.header(axum::http::header::CONTENT_LENGTH, body.len());
+        let mut response = response
+            .body(Body::empty())
+            .map_err(|_| ApiError::missing())?;
+        response.extensions_mut().insert(access);
+        return Ok(response);
+    }
+    let mut response = response
+        .body(Body::from(body))
+        .map_err(|_| ApiError::missing())?;
+    response.extensions_mut().insert(access);
+    Ok(response)
 }
 
 #[cfg(test)]

@@ -13,6 +13,7 @@ mod remote;
 pub use registry::Registry;
 mod routes;
 mod scan;
+mod sidx;
 mod tags;
 pub(crate) mod uploads;
 
