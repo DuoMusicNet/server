@@ -369,9 +369,7 @@ impl Catalog {
                     let index = match super::sidx::parse(&prefix) {
                         Some(index) => index,
                         None => {
-                            let mut e = ApiError::new(422, "AUDIO_NOT_SUPPORTED");
-                            e.message = format!("prefijo {} bytes", prefix.len());
-                            return Err(e);
+                            return Err(ApiError::new(422, "AUDIO_NOT_SUPPORTED"));
                         }
                     };
                     return hls_playlist(
