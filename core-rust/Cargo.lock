@@ -306,7 +306,7 @@ dependencies = [
 
 [[package]]
 name = "duomusic-core"
-version = "1.14.0"
+version = "1.14.1"
 dependencies = [
  "axum",
  "base64 0.22.1",

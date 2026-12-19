@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "DuoMusic Server API",
-    "version": "1.14.0",
+    "version": "1.14.1",
     "description": "Direct and account-linked music servers. Keep opaque IDs, user state and credentials scoped to the selected server. The separate accounts service exposes its own API at /v1/openapi.json."
   },
   "servers": [
